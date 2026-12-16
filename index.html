@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIPER-16 // Fighter Jet Cockpit Simulator</title>
+  <meta name="description" content="3D WebGL Fighter Jet Cockpit Combat Simulator with real flight controls, sweeping radar, tactical maps, and dogfighting." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071018'/%3E%3Cpath d='M32 8l6 18 18 12v6l-18-5v11l6 5v3l-12-3-12 3v-3l6-5V39L8 44v-6l18-12z' fill='%234ade80'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- SIMPLE INTRO & MISSION BRIEFING OVERLAY -->
+  <div id="intro-screen" class="screen active">
+    <div class="intro-container">
+      <header class="intro-header">
+        <div class="badge">F-16C VIPER // TACTICAL FLIGHT SIM</div>
+        <h1>COCKPIT COMBAT SIMULATOR</h1>
+        <p class="subtitle">Take the pilot's seat, fly with real jet controls, track enemies &amp; obstacles on radar, and win the dogfight.</p>
+      </header>
+
+      <div class="intro-grid">
+        <!-- Step 1: Simple Controls Guide -->
+        <section class="intro-card">
+          <h2>1. How to Fly (Simple Guide)</h2>
+          <p class="card-desc">Just like a real fighter jet stick &amp; throttle:</p>
+          <div class="controls-list">
+            <div class="ctrl-row"><span class="keys">W / S</span><span>Pitch Nose <b>Down / Up</b> (like pushing/pulling the stick)</span></div>
+            <div class="ctrl-row"><span class="keys">A / D</span><span>Roll / Bank Wings <b>Left / Right</b></span></div>
+            <div class="ctrl-row"><span class="keys">Q / E</span><span>Rudder Pedals (turn nose left/right)</span></div>
+            <div class="ctrl-row"><span class="keys">Shift / Ctrl</span><span>Throttle <b>Up / Down</b> (hold Shift for Afterburner!)</span></div>
+            <div class="ctrl-row"><span class="keys">B</span><span>Airbrake (slow down for tight turns)</span></div>
+            <div class="ctrl-row"><span class="keys">Space / Click</span><span>Fire 20mm Vulcan Cannon</span></div>
+            <div class="ctrl-row"><span class="keys">Tab</span><span>Lock Nearest Enemy Target</span></div>
+            <div class="ctrl-row"><span class="keys">X / Enter</span><span>Launch Heat-Seeking Missile (when locked)</span></div>
+            <div class="ctrl-row"><span class="keys">C</span><span>Deploy Flares (dodge enemy missiles!)</span></div>
+            <div class="ctrl-row"><span class="keys">M</span><span>Open Full Tactical Map &nbsp;|&nbsp; <span class="keys">P</span> Pause</span></div>
+          </div>
+
+          <div class="quick-options">
+            <label class="toggle-opt">
+              <input type="checkbox" id="opt-mouse-stick" />
+              <span>Enable <b>Mouse Flight Stick</b> (move mouse to steer)</span>
+            </label>
+            <label class="toggle-opt">
+              <input type="checkbox" id="opt-invert-pitch" checked />
+              <span><b>Realistic Stick Pitch</b> (W = push forward/dive, S = pull back/climb)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Step 2: Radar & Cockpit Instruments Quick Intro -->
+        <section class="intro-card">
+          <h2>2. Your Cockpit &amp; Radar</h2>
+          <div class="cockpit-primer">
+            <div class="primer-item">
+              <div class="primer-icon green">HUD</div>
+              <div>
+                <b>Center Green Glass (HUD)</b>
+                <p>Shows your Speed (left), Altitude (right), Horizon lines, and a targeting box around enemy jets.</p>
+              </div>
+            </div>
+            <div class="primer-item">
+              <div class="primer-icon cyan">RADAR</div>
+              <div>
+                <b>Left Screen — Sweeping Radar</b>
+                <p>Detects <b>Red</b> enemy jets, <b>Yellow</b> terrain obstacles/peaks ahead, and incoming missiles. Press <code>[</code> / <code>]</code> to zoom range.</p>
+              </div>
+            </div>
+            <div class="primer-item">
+              <div class="primer-icon amber">MAP</div>
+              <div>
+                <b>Right Screen — Mini-Map &amp; Warning</b>
+                <p>Shows your position on the map and warns you with <b>MISSILE</b> alerts when an enemy locks on.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Choose Map -->
+          <h2 class="map-heading">3. Choose Your Map</h2>
+          <div id="map-cards" class="map-cards">
+            <!-- Populated by main.js -->
+          </div>
+        </section>
+      </div>
+
+      <footer class="intro-footer">
+        <div class="difficulty-wrap">
+          <label for="opt-difficulty">Combat Intensity:</label>
+          <select id="opt-difficulty">
+            <option value="rookie">Rookie (3 Enemy Jets - Great for First Flight)</option>
+            <option value="veteran" selected>Ace Pilot (5 Enemy Jets + SAM Towers)</option>
+            <option value="topgun">Top Gun (8 Enemy Jets + Heavy Defenses)</option>
+          </select>
+        </div>
+        <button id="btn-launch" class="launch-btn">LAUNCH FIGHTER JET</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MAIN COCKPIT VIEWPORT -->
+  <div id="game-screen" class="screen">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+
+    <!-- Top-right quick buttons -->
+    <div class="top-bar-controls">
+      <button id="btn-map" class="hud-btn" title="Full Map (M)">MAP [M]</button>
+      <button id="btn-radar-zoom" class="hud-btn" title="Cycle Radar Range ([ / ])">RADAR</button>
+      <button id="btn-audio" class="hud-btn" title="Mute/Unmute Sound">SOUND: ON</button>
+      <button id="btn-help" class="hud-btn" title="Quick Controls">HELP [H]</button>
+      <button id="btn-pause" class="hud-btn" title="Pause (P)">PAUSE [P]</button>
+    </div>
+
+    <!-- Quick Controls Popup (H) -->
+    <div id="help-overlay" class="modal hidden">
+      <div class="modal-box">
+        <h2>FLIGHT CONTROLS QUICK REFERENCE</h2>
+        <div class="help-grid">
+          <div><b>W / S</b> (or ↑ / ↓)</div><div>Pitch Down / Up</div>
+          <div><b>A / D</b> (or ← / →)</div><div>Roll Left / Right</div>
+          <div><b>Q / E</b></div><div>Yaw (Rudder) Left / Right</div>
+          <div><b>Shift / Ctrl</b></div><div>Throttle Up / Down (+Afterburner)</div>
+          <div><b>B</b></div><div>Toggle Airbrake</div>
+          <div><b>Space / LMB</b></div><div>Fire 20mm Cannon</div>
+          <div><b>Tab</b></div><div>Lock Nearest Enemy</div>
+          <div><b>X / Enter / RMB</b></div><div>Fire Missile</div>
+          <div><b>C</b></div><div>Launch Flares (Countermeasures)</div>
+          <div><b>[ / ]</b></div><div>Radar Range Zoom</div>
+          <div><b>M</b></div><div>Full Tactical Map</div>
+          <div><b>P</b></div><div>Pause Mission</div>
+        </div>
+        <button id="btn-close-help" class="launch-btn small">RESUME FLIGHT</button>
+      </div>
+    </div>
+
+    <!-- Fullscreen Tactical Map Overlay (M) -->
+    <div id="map-overlay" class="modal hidden">
+      <div class="modal-box map-modal">
+        <div class="map-modal-header">
+          <h2>TACTICAL THEATER MAP — <span id="map-title-display"></span></h2>
+          <button id="btn-close-map" class="hud-btn">CLOSE [M]</button>
+        </div>
+        <canvas id="fullmap-canvas" width="760" height="520"></canvas>
+        <div class="map-legend">
+          <span><i class="dot player"></i> Your Jet</span>
+          <span><i class="dot enemy"></i> Enemy Fighter</span>
+          <span><i class="dot obstacle"></i> Mountain / Obstacle</span>
+          <span><i class="dot sam"></i> Radar / SAM Tower</span>
+          <span><i class="dot missile"></i> Active Missile</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / Debrief Modal -->
+    <div id="end-overlay" class="modal hidden">
+      <div class="modal-box center">
+        <h2 id="end-title">MISSION PAUSED</h2>
+        <p id="end-subtitle"></p>
+        <div id="end-stats" class="stats-grid"></div>
+        <div class="end-actions">
+          <button id="btn-resume" class="launch-btn small">RESUME</button>
+          <button id="btn-restart" class="hud-btn big">RESTART MISSION</button>
+          <button id="btn-back-intro" class="hud-btn big">CHANGE MAP / INTRO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
